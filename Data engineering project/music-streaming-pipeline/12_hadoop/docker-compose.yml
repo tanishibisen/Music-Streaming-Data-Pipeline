@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  namenode:
+    image: apache/hadoop:3.3.4
+    hostname: namenode
+    container_name: namenode
+    ports:
+      - "9870:9870"
+      - "9000:9000"
+    volumes:
+      - namenode_data:/hadoop/dfs/name
+      - ./config:/opt/hadoop/etc/hadoop
+    environment:
+      - CLUSTER_NAME=test
+    env_file:
+      - ./hadoop.env
+    command: ["hdfs", "namenode", "-format", "-force"]
+
+  datanode:
+    image: apache/hadoop:3.3.4
+    hostname: datanode
+    container_name: datanode
+    volumes:
+      - datanode_data:/hadoop/dfs/data
+      - ./config:/opt/hadoop/etc/hadoop
+    environment:
+      SERVICE_PRECONDITION: "namenode:9870"
+    env_file:
+      - ./hadoop.env
+    depends_on:
+      - namenode
+
+  resourcemanager:
+    image: apache/hadoop:3.3.4
+    hostname: resourcemanager
+    container_name: resourcemanager
+    ports:
+      - "8088:8088"
+    volumes:
+      - ./config:/opt/hadoop/etc/hadoop
+    environment:
+      SERVICE_PRECONDITION: "namenode:9870 datanode:9864"
+    env_file:
+      - ./hadoop.env
+    depends_on:
+      - namenode
+      - datanode
+
+  nodemanager:
+    image: apache/hadoop:3.3.4
+    hostname: nodemanager
+    container_name: nodemanager
+    volumes:
+      - ./config:/opt/hadoop/etc/hadoop
+    environment:
+      SERVICE_PRECONDITION: "namenode:9870 datanode:9864 resourcemanager:8088"
+    env_file:
+      - ./hadoop.env
+    depends_on:
+      - resourcemanager
+
+volumes:
+  namenode_data:
+  datanode_data:
